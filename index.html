@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>経営ダッシュボード｜思考OS相談エージェント</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="経営ダッシュボード">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{
+  --bg:#0f1117; --panel:#181b25; --panel2:#1f2330; --border:#2a2f40;
+  --text:#e8eaf2; --sub:#9aa1b5; --accent:#5b8def; --accent2:#7c5bef;
+  --green:#3ecf8e; --amber:#f0b350; --red:#ef6a6a; --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;line-height:1.6}
+header{padding:22px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:1.25rem;font-weight:700}
+header .badge{font-size:.72rem;color:var(--sub);background:var(--panel2);border:1px solid var(--border);padding:3px 10px;border-radius:20px}
+nav{display:flex;gap:6px;padding:14px 28px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+nav button{background:none;border:none;color:var(--sub);font-size:.92rem;padding:10px 16px;cursor:pointer;border-bottom:2px solid transparent;font-weight:600}
+nav button.active{color:var(--text);border-bottom-color:var(--accent)}
+main{padding:24px 28px;max-width:1200px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+h2{font-size:1.05rem;margin-bottom:4px}
+.desc{color:var(--sub);font-size:.85rem;margin-bottom:18px}
+/* 案件情報 */
+.profile{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:22px}
+.profile summary{cursor:pointer;font-weight:700;font-size:.95rem}
+.profile .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:14px}
+.field label{display:block;font-size:.78rem;color:var(--sub);margin-bottom:4px;font-weight:600}
+.field input,.field textarea,.field select{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 10px;font-size:.88rem;font-family:inherit;resize:vertical}
+.field textarea{min-height:60px}
+.hint{font-size:.75rem;color:var(--amber);margin-top:10px}
+/* エージェントカード */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;cursor:pointer;transition:border-color .15s, transform .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .no{font-size:.7rem;color:var(--sub);letter-spacing:.1em}
+.card h3{font-size:1rem;margin:4px 0 6px}
+.card .tag{display:inline-block;font-size:.72rem;padding:2px 9px;border-radius:12px;margin-bottom:8px;font-weight:600}
+.card p{font-size:.82rem;color:var(--sub)}
+.card .use{font-size:.75rem;color:var(--sub);margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)}
+/* モーダル */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10}
+.overlay.open{display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);max-width:860px;width:100%;padding:26px;margin-bottom:4vh}
+.modal h3{font-size:1.15rem;margin-bottom:2px}
+.modal .purpose{color:var(--sub);font-size:.88rem;margin-bottom:16px}
+.modal .close{float:right;background:var(--panel2);border:1px solid var(--border);color:var(--sub);border-radius:8px;padding:4px 12px;cursor:pointer}
+pre.prompt{background:#0c0e14;border:1px solid var(--border);border-radius:10px;padding:16px;font-size:.83rem;white-space:pre-wrap;font-family:"SF Mono",Menlo,Consolas,monospace;max-height:420px;overflow:auto;margin-top:12px}
+.btnrow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{background:var(--accent);border:none;color:#fff;font-weight:700;padding:10px 18px;border-radius:9px;cursor:pointer;font-size:.88rem}
+.btn.secondary{background:var(--panel2);border:1px solid var(--border);color:var(--text)}
+.btn.green{background:var(--green);color:#08251a}
+.copied{color:var(--green);font-size:.82rem;align-self:center}
+/* 実行計画ボード */
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.day{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.day h3{font-size:.98rem;margin-bottom:2px}
+.day .theme{font-size:.8rem;color:var(--sub);margin-bottom:12px}
+.step{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
+.step input[type=checkbox]{margin-top:5px;width:16px;height:16px;accent-color:var(--green);cursor:pointer}
+.step .when{font-size:.72rem;font-weight:700;color:var(--amber)}
+.step .name{font-weight:700;font-size:.9rem}
+.step .aim{font-size:.78rem;color:var(--sub)}
+.step a{color:var(--accent);font-size:.78rem;cursor:pointer;text-decoration:underline}
+.step.done{opacity:.55}
+.flow{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-top:16px;font-size:.85rem;color:var(--sub)}
+.progressbar{height:8px;background:var(--panel2);border-radius:6px;margin:14px 0 20px;overflow:hidden}
+.progressbar div{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0%;transition:width .3s}
+/* 成果物5点 */
+.deliv{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+.deliv h3{font-size:.95rem;display:flex;align-items:center;gap:8px}
+.deliv h3 .st{font-size:.7rem;padding:2px 8px;border-radius:10px;background:var(--panel2);border:1px solid var(--border);color:var(--sub)}
+.deliv h3 .st.ok{background:rgba(62,207,142,.15);color:var(--green);border-color:var(--green)}
+.deliv p.d{font-size:.78rem;color:var(--sub);margin:4px 0 10px}
+.deliv textarea{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px;font-size:.86rem;min-height:90px;font-family:inherit;resize:vertical}
+.savebar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:flex;gap:10px;align-items:center;border-top:1px solid var(--border)}
+.autosave{font-size:.75rem;color:var(--sub)}
+footer{padding:18px 28px;color:var(--sub);font-size:.72rem;border-top:1px solid var(--border);margin-top:30px}
+@media(max-width:640px){main,header,nav{padding-left:14px;padding-right:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>経営ダッシュボード</h1>
+  <span class="badge">世界トップの思考OS × 相談エージェント10型</span>
+  <span class="badge" id="todayBadge"></span>
+</header>
+<nav>
+  <button class="active" data-tab="agents">🧠 相談エージェント</button>
+  <button data-tab="plan">🗓 実行計画ボード</button>
+  <button data-tab="deliv">📦 成果物5点セット</button>
+</nav>
+<main>
+
+<!-- ========== タブ1: エージェント ========== -->
+<div class="tab active" id="tab-agents">
+  <details class="profile" open>
+    <summary>📋 案件情報（一度入力すれば全エージェントのプロンプトに自動反映）</summary>
+    <div class="grid">
+      <div class="field"><label>対象（案件・事業・商品・発信）</label><textarea id="p_target" placeholder="例: 法人向けAI研修サービスの提案導線づくり"></textarea></div>
+      <div class="field"><label>目的</label><textarea id="p_goal" placeholder="例: 休日2日で提案骨子とnote構成を完成させる"></textarea></div>
+      <div class="field"><label>顧客</label><textarea id="p_customer" placeholder="例: AI導入を任された人事・研修担当者"></textarea></div>
+      <div class="field"><label>制約（時間・予算・素材）</label><textarea id="p_constraint" placeholder="例: 実績資料が少ない。予算ゼロ。noteとXで集客"></textarea></div>
+      <div class="field"><label>成果物</label><textarea id="p_output" placeholder="例: note記事構成、X投稿3本、法人提案の骨子"></textarea></div>
+      <div class="field"><label>やってほしくないこと</label><textarea id="p_forbidden" placeholder="例: 精神論、抽象論、名言風の回答"></textarea></div>
+    </div>
+    <div class="hint">⚠️ 機密情報はそのまま入れない — 会社資料・顧客情報・未公開数字は匿名化、要約、仮名化してから。</div>
+  </details>
+
+  <h2>どの型に相談しますか？</h2>
+  <p class="desc">借りるのは人格ではなく判断構造。カードをクリック → 完成プロンプトをコピーしてClaudeに貼り付けるだけ。</p>
+  <div class="cards" id="cardGrid"></div>
+</div>
+
+<!-- ========== タブ2: 実行計画ボード ========== -->
+<div class="tab" id="tab-plan">
+  <h2>2日間の実行順</h2>
+  <p class="desc">最初に広げる → 次に顧客へ戻す → 最後に削る。開いてから考えると雑談で終わる。</p>
+  <div class="progressbar"><div id="planProgress"></div></div>
+  <div class="days">
+    <div class="day">
+      <h3>Day 1（分解と選択の日）</h3>
+      <p class="theme">前提を壊し、顧客に戻し、捨てるものを決める</p>
+      <div id="day1"></div>
+    </div>
+    <div class="day">
+      <h3>Day 2（設計と出力の日）</h3>
+      <p class="theme">1メッセージへ削り、資産化し、実行計画へ落とす</p>
+      <div id="day2"></div>
+    </div>
+  </div>
+  <div class="flow">
+    <strong style="color:var(--text)">失敗パターン（普通のチャットに戻すな）：</strong>
+    「いい感じにして」と頼む／背景情報を渡さない／成果物を指定しない／判断基準を渡さない／出力後に検証させない。<br>
+    <strong style="color:var(--text)">強い指示の6要素：</strong> 目的・制約・顧客・成果物・捨てる条件・検証方法。
+  </div>
+</div>
+
+<!-- ========== タブ3: 成果物5点セット ========== -->
+<div class="tab" id="tab-deliv">
+  <h2>最後に残す成果物 5点セット</h2>
+  <p class="desc">会話ログを眺めて満足しない。次の行動が決まることが成果物。各エージェントの回答から要点だけここに転記。</p>
+  <div id="delivList"></div>
+  <div class="savebar">
+    <button class="btn green" onclick="exportDeliv()">📄 5点セットをテキスト出力（コピー）</button>
+    <span class="autosave" id="saveStatus">自動保存: 有効（このブラウザに保存されます）</span>
+  </div>
+</div>
+
+</main>
+
+<!-- モーダル -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="close" onclick="closeModal()">✕ 閉じる</button>
+    <h3 id="mTitle"></h3>
+    <p class="purpose" id="mPurpose"></p>
+    <div class="field"><label>この型に特に相談したいこと（任意・追記されます）</label><textarea id="mExtra" placeholder="例: 特に外注費の構造を疑ってほしい"></textarea></div>
+    <pre class="prompt" id="mPrompt"></pre>
+    <div class="btnrow">
+      <button class="btn" onclick="copyPrompt()">📋 プロンプトをコピー</button>
+      <button class="btn secondary" onclick="openClaude()">↗ Claude を開く</button>
+      <span class="copied" id="copiedMsg"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= データ: 10型エージェント ================= */
+const AGENTS = [
+{
+ id:"musk", no:"01", name:"イーロン・マスク型", color:"#ef6a6a",
+ tagline:"第一原理で10分の1にする",
+ purpose:"今の仕事や事業の前提を壊す。改善ではなく、分解。",
+ use:"外注費／制作フロー／営業／資料作成／講座運営。「そもそも必要か」と聞く。",
+ body:(p)=>`あなたはイーロン・マスク本人ではありません。
+ただし、第一原理で物事を分解する思考法を使ってください。
+
+対象:
+${p.target||"{いま時間・コスト・人手が重い仕事や事業}"}
+
+目的:
+この仕事を10分の1の時間、10分の1のコスト、または10倍の成果に近づける仮説を作る。
+${p.goal?`\n私の目的: ${p.goal}`:""}
+${p.customer?`\n顧客: ${p.customer}`:""}
+${p.constraint?`\n制約: ${p.constraint}`:""}
+
+手順:
+1. 現在のやり方を工程ごとに分解
+2. 各工程が本当に必要か判定
+3. 物理的・法的・顧客価値上、消せない制約だけ残す
+4. 慣習、社内都合、思い込みを削除
+5. 10倍改善案を3つ作る
+6. 最初の48時間で検証できる実験へ落とす
+
+出力:
+- 消せる前提
+- 残すべき制約
+- 10倍改善案3つ
+- 48時間の検証手順
+- 失敗した場合の学び方
+
+禁止:
+精神論、抽象論、名言風の回答。${p.forbidden?` ${p.forbidden}`:""}`
+},
+{
+ id:"son", no:"02", name:"孫正義型", color:"#f0b350",
+ tagline:"30年後から逆算する",
+ purpose:"短期の作業を大きな勝ち筋へ接続する。どこへ賭けるべきかを決める。",
+ use:"新規事業／AI研修／発信テーマ／商品設計。長く残る資産を探す時に。",
+ body:(p)=>`あなたは孫正義本人ではありません。
+ただし、大きな時間軸と非連続成長を前提にした戦略思考を使ってください。
+
+対象:
+${p.target||"{自分の事業、キャリア、発信、商品}"}
+
+前提:
+AIが今後さらに安く、速く、賢くなり、個人や小規模組織でも大企業並みの仕事を回せる世界になる。
+${p.goal?`\n私の目的: ${p.goal}`:""}
+${p.constraint?`\n制約: ${p.constraint}`:""}
+
+やってほしいこと:
+1. 3年後、10年後、30年後の市場変化を仮説化
+2. その中で小さな個人・会社が取れる勝ち筋を抽出
+3. 今すぐ捨てるべき古い前提を指摘
+4. 今月中に着手すべき一点突破を決める
+5. 最初に作るべき資産を1つに絞る
+
+出力:
+- 30年後から見た現在の違和感
+- 10年後に価値が増える資産
+- 3年以内に古くなる仕事
+- 今月に賭ける一点
+- 今日作る最小成果物${p.forbidden?`\n\n禁止:\n${p.forbidden}`:""}`
+},
+{
+ id:"bezos", no:"03", name:"ジェフ・ベゾス型", color:"#5b8def",
+ tagline:"顧客から逆算するPR/FAQ",
+ purpose:"作り手都合の商品や記事を止める。先に「顧客が喜ぶ未来の発表文」を作る。",
+ use:"LP／note／セミナー／法人提案／アプリ企画。「何を売ればいいか分からない」時に。",
+ body:(p)=>`あなたはジェフ・ベゾス本人ではありません。
+ただし、顧客から逆算する思考法を使ってください。
+
+対象:
+${p.target||"{商品、サービス、note記事、セミナー、アプリ、社内提案}"}
+${p.customer?`\n顧客: ${p.customer}`:""}
+${p.goal?`\n目的: ${p.goal}`:""}
+${p.constraint?`\n制約: ${p.constraint}`:""}
+
+やってほしいこと:
+1. 顧客が本当に困っている状況を1つに絞る
+2. その顧客が喜ぶ未来のプレスリリースを書く
+3. 顧客が購入前に聞くFAQを10個作る
+4. 反論、不安、比較対象を洗い出す
+5. 商品や記事に足りない要素を指摘
+
+出力:
+- 顧客の一番強い痛み
+- 未来のプレスリリース
+- FAQ10個
+- 購入前の不安
+- 今すぐ直すべき商品設計
+
+制約:
+作り手の言いたいことではなく、顧客の変化から書く。${p.forbidden?`\n\n禁止:\n${p.forbidden}`:""}`
+},
+{
+ id:"jobs", no:"04", name:"スティーブ・ジョブズ型", color:"#b9bec9",
+ tagline:"削って1つの体験にする",
+ purpose:"情報過多を終わらせる。複雑なものを削り、1つの体験へ圧縮する。",
+ use:"スライド／LP／サムネ／記事タイトル／商品説明。「全部入れたのに弱い」時に。",
+ body:(p)=>`あなたはスティーブ・ジョブズ本人ではありません。
+ただし、複雑なものを削り、1つの体験へ圧縮する思考法を使ってください。
+
+対象:
+${p.target||"{資料、LP、記事、商品、セミナー、アプリ画面}"}
+${p.customer?`\n顧客: ${p.customer}`:""}
+${p.goal?`\n目的: ${p.goal}`:""}
+
+やってほしいこと:
+1. 今の内容を要素ごとに分解
+2. 顧客が本当に覚えるべき1文を決める
+3. その1文を邪魔する要素を削る
+4. 最初の画面、最初の見出し、最初の説明を作り直す
+5. 伝える順番を再設計する
+
+出力:
+- 残す1メッセージ
+- 捨てる要素
+- 最初の10秒で伝える文
+- 新しい構成
+- 削った理由
+
+禁止:
+全部入り、網羅、機能羅列。${p.forbidden?` ${p.forbidden}`:""}`
+},
+{
+ id:"altman", no:"05", name:"サム・アルトマン型", color:"#3ecf8e",
+ tagline:"スケールする仕組みを探す",
+ purpose:"1回限りの作業を資産化する。差は作業量ではなく仕組み化の速度。",
+ use:"コンテンツ運用／社内AI活用／講座／SaaS企画／テンプレ販売。",
+ body:(p)=>`あなたはサム・アルトマン本人ではありません。
+ただし、AI時代のスケール、プロダクト、ネットワーク効果を考える視点を使ってください。
+
+対象:
+${p.target||"{自分の仕事、商品、発信、社内業務}"}
+${p.goal?`\n目的: ${p.goal}`:""}
+${p.constraint?`\n制約: ${p.constraint}`:""}
+
+やってほしいこと:
+1. いま手作業で繰り返している仕事を抽出
+2. AIで半自動化できる部分を分類
+3. 一度作ると何度も使える資産へ変換
+4. ユーザーや社内メンバーが増えるほど価値が増える仕組みを考える
+5. 小さく始めて大きく伸びる導線を作る
+
+出力:
+- 繰り返し作業一覧
+- AI化できる作業
+- 資産化すべきテンプレ
+- スケールする導線
+- 最初のMVP${p.forbidden?`\n\n禁止:\n${p.forbidden}`:""}`
+},
+{
+ id:"huang", no:"06", name:"ジェンスン・フアン型", color:"#7ccf3e",
+ tagline:"ボトルネックを見つける",
+ purpose:"全体の処理速度を上げる。見るべきは目の前の作業ではなく流れ全体の詰まり。",
+ use:"制作会社／営業／採用／研修／記事制作。サブエージェント分担の設計にも。",
+ body:(p)=>`あなたはジェンスン・フアン本人ではありません。
+ただし、計算資源、ボトルネック、処理速度を重視する視点で考えてください。
+
+対象:
+${p.target||"{業務フロー、制作フロー、営業フロー、学習フロー}"}
+${p.goal?`\n目的: ${p.goal}`:""}
+${p.constraint?`\n制約: ${p.constraint}`:""}
+
+やってほしいこと:
+1. 入力から出力までの流れを分解
+2. 待ち時間、判断待ち、手戻り、確認作業を抽出
+3. AIに任せるべき部分、人間が見るべき部分を分ける
+4. 並列化できる作業を見つける
+5. 全体速度を上げる新フローを作る
+
+出力:
+- 現在の流れ
+- 最大ボトルネック
+- AIへ渡す作業
+- 人間が残す判断
+- 並列化フロー${p.forbidden?`\n\n禁止:\n${p.forbidden}`:""}`
+},
+{
+ id:"buffett", no:"07", name:"ウォーレン・バフェット型", color:"#cf9b3e",
+ tagline:"やらないことを決める",
+ purpose:"選択肢を減らす。AIは選択肢を無限に増やすからこそ、捨てる判断が必要。",
+ use:"AIツール選定／発信テーマ／事業投資／学習計画。「全部触る」から抜ける。",
+ body:(p)=>`あなたはウォーレン・バフェット本人ではありません。
+ただし、長期価値、理解できる範囲、やらないことを決める思考法を使ってください。
+
+対象:
+${p.target||"{今やろうとしている施策、事業、学習、投資、発信テーマ}"}
+${p.goal?`\n目的: ${p.goal}`:""}
+${p.constraint?`\n制約: ${p.constraint}`:""}
+
+やってほしいこと:
+1. 長期で価値が残るものと残らないものを分ける
+2. 自分が理解できていない領域を指摘
+3. 短期の流行に乗っているだけの施策を外す
+4. 今やらないことリストを作る
+5. 集中すべき1つを決める
+
+出力:
+- 長期価値があるもの
+- 理解不足の領域
+- 捨てる施策
+- やらないことリスト
+- 集中する1つ${p.forbidden?`\n\n禁止:\n${p.forbidden}`:""}`
+},
+{
+ id:"thiel", no:"08", name:"ピーター・ティール型", color:"#7c5bef",
+ tagline:"独占できる小さな市場を探す",
+ purpose:"競争しない場所を見つける。正面から行くと埋もれる。",
+ use:"noteテーマ／X発信／講座／コンサル／法人研修。類似が多いテーマほど効く。",
+ body:(p)=>`あなたはピーター・ティール本人ではありません。
+ただし、競争を避け、小さく独占できる市場を探す思考法を使ってください。
+
+対象:
+${p.target||"{商品、発信テーマ、サービス、講座、事業アイデア}"}
+${p.customer?`\n想定顧客: ${p.customer}`:""}
+${p.goal?`\n目的: ${p.goal}`:""}
+${p.constraint?`\n制約: ${p.constraint}`:""}
+
+やってほしいこと:
+1. 競合が多い大きな市場を分解
+2. まだ誰も強く取っていない小さな顧客群を探す
+3. その顧客が強く困っている問題を特定
+4. 自分が勝てる理由を3つ作る
+5. 最初に取るニッチ市場を1つに絞る
+
+出力:
+- 競争が激しい市場
+- 分解した小市場
+- 独占しやすい顧客群
+- 勝てる理由
+- 最初のオファー文${p.forbidden?`\n\n禁止:\n${p.forbidden}`:""}`
+},
+{
+ id:"dalio", no:"09", name:"レイ・ダリオ型", color:"#3ecfcf",
+ tagline:"意思決定の原則を作る",
+ purpose:"毎回迷う判断をルール化する。続かない原因は使い方ではなく判断基準の不在。",
+ use:"チームのAIルール／編集方針／営業判断／採用基準。プロンプトより先に原則。",
+ body:(p)=>`あなたはレイ・ダリオ本人ではありません。
+ただし、原則、透明性、意思決定ルールを重視する思考法を使ってください。
+
+対象:
+${p.target||"{自分の仕事、チーム運用、AI活用ルール、発信方針}"}
+${p.goal?`\n目的: ${p.goal}`:""}
+${p.constraint?`\n制約: ${p.constraint}`:""}
+
+やってほしいこと:
+1. 過去に迷った判断を洗い出す
+2. 判断がブレた原因を分類
+3. 今後の意思決定原則を10個作る
+4. 原則ごとに具体例を付ける
+5. AIへ渡せる運用ルールに変換する
+
+出力:
+- 迷いやすい判断
+- ブレる原因
+- 意思決定原則10個
+- 具体例
+- AIへ渡すルール文${p.forbidden?`\n\n禁止:\n${p.forbidden}`:""}`
+},
+{
+ id:"ceo", no:"10", name:"自分専用CEO型", color:"#ef5bb0",
+ tagline:"実行計画へ落とす",
+ purpose:"著名人ではなく自分。目的は真似ではなく、自分の仕事を前へ進めること。迷ったらこれだけで十分。",
+ use:"すべての締め。分解・逆算・削ぎ落としの結果を、提出・公開・販売できる形に。",
+ body:(p)=>`あなたは私の右腕CEOです。
+私の目的達成のために、最小労力、最小コスト、最大リターンで判断してください。
+
+対象:
+${p.target||"{いま一番進めたい仕事・事業・発信・商品}"}
+
+制約:
+${p.constraint||"使える時間: ／予算: ／使える素材: ／公開できない情報:"}
+${p.customer?`\n顧客: ${p.customer}`:""}
+
+目標:
+${p.goal||"{目標を書く}"}
+
+やってほしいこと:
+1. 目的を1文で定義
+2. 成果指標を決める
+3. 今日やることを3つに絞る
+4. 明日やることを3つに絞る
+5. 週明けに提出・公開・販売できる成果物を決める
+6. 捨てる作業を明記する
+
+出力:
+- 目的
+- 成果指標
+- 今日の行動
+- 明日の行動
+- 週明けの成果物
+- やらないこと${p.forbidden?`\n\n禁止:\n${p.forbidden}`:""}`
+}
+];
+
+/* ================= 実行計画データ ================= */
+const PLAN = {
+ day1:[
+  {when:"朝", agent:"musk", name:"イーロン型", aim:"前提を壊す（分解）"},
+  {when:"昼", agent:"bezos", name:"ベゾス型", aim:"顧客から逆算する"},
+  {when:"夜", agent:"buffett", name:"バフェット型", aim:"やらないことを決める"}
+ ],
+ day2:[
+  {when:"朝", agent:"jobs", name:"ジョブズ型", aim:"1メッセージへ削る"},
+  {when:"昼", agent:"altman", name:"サム型", aim:"資産化する"},
+  {when:"夜", agent:"ceo", name:"自分専用CEO型", aim:"実行計画にする"}
+ ]
+};
+
+/* ================= 成果物5点 ================= */
+const DELIVS = [
+ {id:"memo", name:"① 1枚の戦略メモ", d:"孫正義型・マスク型の回答から、賭ける一点と10倍改善案の要点を3〜5行で。"},
+ {id:"notdo", name:"② やらないことリスト", d:"バフェット型の回答から。捨てる施策・触らないツール・書かないテーマ。"},
+ {id:"faq", name:"③ 顧客FAQ", d:"ベゾス型の回答から。購入前の不安トップ5と回答。"},
+ {id:"theme", name:"④ 1つの発信テーマ", d:"ティール型・ジョブズ型の回答から。独占できるニッチ × 残す1メッセージ。"},
+ {id:"action", name:"⑤ 休日明けの実行計画", d:"自分専用CEO型の回答から。提出・公開・販売する成果物と日別行動。"}
+];
+
+/* ================= 状態管理 ================= */
+const LS = "keiei_dashboard_v1";
+let state = {profile:{},checks:{},delivs:{}};
+try{ state = Object.assign(state, JSON.parse(localStorage.getItem(LS)||"{}")); }catch(e){}
+function save(){ localStorage.setItem(LS, JSON.stringify(state));
+  const s=document.getElementById("saveStatus"); if(s){s.textContent="自動保存: "+new Date().toLocaleTimeString("ja-JP")+" に保存済み";}
+}
+
+/* ================= プロフィール ================= */
+const PF = ["target","goal","customer","constraint","output","forbidden"];
+PF.forEach(k=>{
+  const el=document.getElementById("p_"+k);
+  el.value = state.profile[k]||"";
+  el.addEventListener("input",()=>{ state.profile[k]=el.value; save(); if(currentAgent) renderPrompt(); });
+});
+function getProfile(){ const p={}; PF.forEach(k=>p[k]=(state.profile[k]||"").trim()); return p; }
+
+/* ================= カード描画 ================= */
+const grid=document.getElementById("cardGrid");
+AGENTS.forEach(a=>{
+  const c=document.createElement("div"); c.className="card";
+  c.innerHTML=`<div class="no">AGENT ${a.no}</div><h3>${a.name}</h3>
+   <span class="tag" style="background:${a.color}22;color:${a.color}">${a.tagline}</span>
+   <p>${a.purpose}</p><div class="use">使い所: ${a.use}</div>`;
+  c.onclick=()=>openModal(a.id);
+  grid.appendChild(c);
+});
+
+/* ================= モーダル ================= */
+let currentAgent=null;
+function openModal(id){
+  currentAgent = AGENTS.find(a=>a.id===id);
+  document.getElementById("mTitle").textContent = `AGENT ${currentAgent.no}｜${currentAgent.name} — ${currentAgent.tagline}`;
+  document.getElementById("mPurpose").textContent = currentAgent.purpose;
+  document.getElementById("mExtra").value="";
+  document.getElementById("copiedMsg").textContent="";
+  renderPrompt();
+  document.getElementById("overlay").classList.add("open");
+}
+document.getElementById("mExtra").addEventListener("input",renderPrompt);
+function renderPrompt(){
+  if(!currentAgent)return;
+  const p=getProfile();
+  let t=currentAgent.body(p).replace(/\n{3,}/g,"\n\n");
+  if(p.output) t+=`\n\n最終成果物:\n${p.output}`;
+  const ex=document.getElementById("mExtra").value.trim();
+  if(ex) t+=`\n\n特に相談したいこと:\n${ex}`;
+  t+=`\n\n最後に、出力の弱点や見落としを自己検証し、確認すべき問いを3つ提示してください。`;
+  document.getElementById("mPrompt").textContent=t;
+}
+function copyPrompt(){
+  navigator.clipboard.writeText(document.getElementById("mPrompt").textContent).then(()=>{
+    document.getElementById("copiedMsg").textContent="✓ コピーしました。Claudeに貼り付けてください";
+  });
+}
+function openClaude(){ window.open("https://claude.ai/new","_blank"); }
+function closeModal(){ document.getElementById("overlay").classList.remove("open"); currentAgent=null; }
+document.addEventListener("keydown",e=>{ if(e.key==="Escape")closeModal(); });
+
+/* ================= 実行計画ボード ================= */
+function renderPlan(){
+  ["day1","day2"].forEach(d=>{
+    const wrap=document.getElementById(d); wrap.innerHTML="";
+    PLAN[d].forEach((s,i)=>{
+      const key=d+"_"+i, done=!!state.checks[key];
+      const div=document.createElement("div"); div.className="step"+(done?" done":"");
+      div.innerHTML=`<input type="checkbox" ${done?"checked":""}>
+        <div><span class="when">${s.when}</span> <span class="name">${s.name}</span>
+        <div class="aim">${s.aim}</div>
+        <a>→ このエージェントに相談する</a></div>`;
+      div.querySelector("input").onchange=e=>{ state.checks[key]=e.target.checked; save(); renderPlan(); };
+      div.querySelector("a").onclick=()=>{ switchTab("agents"); openModal(s.agent); };
+      wrap.appendChild(div);
+    });
+  });
+  const total=PLAN.day1.length+PLAN.day2.length;
+  const done=Object.values(state.checks).filter(Boolean).length;
+  document.getElementById("planProgress").style.width=(done/total*100)+"%";
+}
+
+/* ================= 成果物5点 ================= */
+const dl=document.getElementById("delivList");
+DELIVS.forEach(d=>{
+  const div=document.createElement("div"); div.className="deliv";
+  const filled=(state.delivs[d.id]||"").trim().length>0;
+  div.innerHTML=`<h3>${d.name} <span class="st ${filled?"ok":""}" id="st_${d.id}">${filled?"記入済み":"未記入"}</span></h3>
+    <p class="d">${d.d}</p><textarea id="dv_${d.id}" placeholder="ここに要点を転記..."></textarea>`;
+  dl.appendChild(div);
+  const ta=div.querySelector("textarea");
+  ta.value=state.delivs[d.id]||"";
+  ta.addEventListener("input",()=>{
+    state.delivs[d.id]=ta.value; save();
+    const st=document.getElementById("st_"+d.id);
+    const ok=ta.value.trim().length>0;
+    st.textContent=ok?"記入済み":"未記入"; st.className="st"+(ok?" ok":"");
+  });
+});
+function exportDeliv(){
+  let out="■ 休日明けに使う5点セット（"+new Date().toLocaleDateString("ja-JP")+"）\n\n";
+  DELIVS.forEach(d=>{ out+=`【${d.name}】\n${(state.delivs[d.id]||"（未記入）").trim()}\n\n`; });
+  navigator.clipboard.writeText(out).then(()=>{
+    document.getElementById("saveStatus").textContent="✓ 5点セットをクリップボードにコピーしました";
+  });
+}
+
+/* ================= タブ切替 ================= */
+function switchTab(name){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.id==="tab-"+name));
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+
+document.getElementById("todayBadge").textContent=new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric",weekday:"short"});
+renderPlan();
+</script>
+<footer>
+出典: NewsPicksトピックス「この休日で差がつく『Claude Fable 5』指示10選〜世界トップの使い方〜」（川合卓也氏）の思考フレームを基に構築。各プロンプトは公開されている仕事観・経営思想から抽象化された実務用の仮説であり、本人の発言ではありません。機密情報は匿名化してから入力してください。
+</footer>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch((err) => {
+      console.warn('Service Worker registration failed:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
