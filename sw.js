@@ -1,6 +1,6 @@
 // 経営ダッシュボード Service Worker
 // キャッシュを更新したいときは CACHE_VERSION を上げる
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `keiei-dashboard-${CACHE_VERSION}`;
 
 const PRECACHE_URLS = [

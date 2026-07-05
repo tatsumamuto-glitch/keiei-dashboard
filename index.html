@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="経営ダッシュボード">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <style>
 :root{
   --bg:#0f1117; --panel:#181b25; --panel2:#1f2330; --border:#2a2f40;
@@ -88,6 +89,44 @@ footer{padding:18px 28px;color:var(--sub);font-size:.72rem;border-top:1px solid 
 </style>
 </head>
 <body>
+<div id="gate" style="position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px">
+  <form id="gateForm" style="background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:28px;max-width:340px;width:100%;text-align:center">
+    <div style="font-size:2rem;margin-bottom:10px">🔒</div>
+    <p style="font-weight:700;margin-bottom:6px">パスコードを入力</p>
+    <p style="color:var(--sub);font-size:.8rem;margin-bottom:16px">このダッシュボードは保護されています</p>
+    <input id="gateInput" type="password" inputmode="numeric" autocomplete="off" placeholder="6桁の数字"
+      style="width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:12px;font-size:1.1rem;text-align:center;letter-spacing:.3em;margin-bottom:12px">
+    <button type="submit"
+      style="width:100%;background:var(--accent);border:none;border-radius:8px;color:#fff;font-weight:700;padding:12px;font-size:.95rem;cursor:pointer">開く</button>
+    <p id="gateErr" style="color:var(--red);font-size:.8rem;margin-top:10px;visibility:hidden">パスコードが違います</p>
+  </form>
+</div>
+<script>
+(function(){
+  var HASH = '3542abe469ce169d4d88e79cb844b031572b088aa9387312bf0fd8708da04590';
+  var KEY = 'kd_gate_v1';
+  var gate = document.getElementById('gate');
+  if (localStorage.getItem(KEY) === HASH) { gate.remove(); return; }
+  async function sha256(text) {
+    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+  }
+  document.getElementById('gateForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var input = document.getElementById('gateInput');
+    sha256(input.value.trim()).then(function(h){
+      if (h === HASH) {
+        localStorage.setItem(KEY, HASH);
+        gate.remove();
+      } else {
+        document.getElementById('gateErr').style.visibility = 'visible';
+        input.value = '';
+        input.focus();
+      }
+    });
+  });
+})();
+</script>
 <header>
   <h1>経営ダッシュボード</h1>
   <span class="badge">世界トップの思考OS × 相談エージェント10型</span>
